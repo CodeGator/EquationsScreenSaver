@@ -38,6 +38,8 @@ pub struct Canvas<'a> {
     pub shows: f32,
     /// Whether lettering is drawn bare, with no halo of its own.
     pub plain: bool,
+    /// Whether every tone but the faint one is drawn as plain ink, so that only the formula has color.
+    pub mono: bool,
 }
 
 impl<'a> Canvas<'a> {
@@ -65,6 +67,15 @@ impl<'a> Canvas<'a> {
             corner,
             shows: 1.0,
             plain: false,
+            mono: false,
+        }
+    }
+
+    fn rgb(&self, tone: Tone) -> [f32; 3] {
+        match tone {
+            Tone::Faint => tone.rgb(),
+            _ if self.mono => Tone::Ink.rgb(),
+            _ => tone.rgb(),
         }
     }
 
@@ -83,7 +94,7 @@ impl<'a> Canvas<'a> {
     }
 
     pub fn line(&mut self, a: [f32; 2], b: [f32; 2], tone: Tone, width: f32, strength: f32) {
-        let [r, g, bl] = tone.rgb();
+        let [r, g, bl] = self.rgb(tone);
         let half = (width * self.scale / 2.0).max(0.6);
         self.add(
             Shape {
@@ -125,7 +136,7 @@ impl<'a> Canvas<'a> {
     }
 
     pub fn dot(&mut self, centre: [f32; 2], radius: f32, tone: Tone, strength: f32) {
-        let [r, g, b] = tone.rgb();
+        let [r, g, b] = self.rgb(tone);
         let half = (radius * self.scale).max(0.6);
         // A line's glow is sized for thin strokes, and would swamp a round spot.
         self.add(
@@ -141,7 +152,7 @@ impl<'a> Canvas<'a> {
 
     /// A small point with little glow, for pictures made of thousands of them.
     pub fn speck(&mut self, at: [f32; 2], radius: f32, tone: Tone, strength: f32) {
-        let [r, g, b] = tone.rgb();
+        let [r, g, b] = self.rgb(tone);
         let half = (radius * self.scale).max(0.6);
         self.add(
             Shape {
@@ -165,7 +176,7 @@ impl<'a> Canvas<'a> {
         steps: f32,
         tone: Tone,
     ) {
-        let [r, g, b] = tone.rgb();
+        let [r, g, b] = self.rgb(tone);
         self.add(
             Shape {
                 points: [[left, top], [right, top], [right, bottom], [left, bottom]],
@@ -179,7 +190,7 @@ impl<'a> Canvas<'a> {
 
     /// A flat wash over four corners; a triangle repeats one.
     pub fn fill(&mut self, corners: [[f32; 2]; 4], tone: Tone, strength: f32) {
-        let [r, g, b] = tone.rgb();
+        let [r, g, b] = self.rgb(tone);
         self.add(
             Shape {
                 points: corners,
@@ -229,7 +240,7 @@ impl<'a> Canvas<'a> {
         let left = at[0] + glyph.offset[0] * unit;
         let top = at[1] + glyph.offset[1] * unit;
         let (right, bottom) = (left + glyph.size[0] * unit, top + glyph.size[1] * unit);
-        let [r, g, b] = tone.rgb();
+        let [r, g, b] = self.rgb(tone);
         self.add(
             Shape {
                 points: [[left, top], [right, top], [right, bottom], [left, bottom]],

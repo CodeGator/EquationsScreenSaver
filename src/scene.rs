@@ -219,6 +219,7 @@ impl Scene {
             // The whole page fades in, holds still and fades out.
             canvas.shows = (age / FADE_IN).min(1.0) * (1.0 - moment.leaving);
             canvas.math(&(equation.formula)(), [middle, 135.0], equation.size, 1.0);
+            canvas.mono = true;
             (equation.picture)(&mut canvas, age * self.pace);
             glowing = canvas.shapes.len();
             canvas.plain = true;
